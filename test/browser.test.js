@@ -7,7 +7,7 @@ const vm = require('node:vm')
 function loadLibrary (globals) {
   const context = vm.createContext(globals)
   const sources = new Map()
-  for (const name of ['index', 'colorize', 'util', 'sequence-matcher']) {
+  for (const name of ['index', 'core', 'colorize', 'util', 'sequence-matcher']) {
     const source = fs.readFileSync(path.join(__dirname, '../lib', name + '.js'), 'utf8')
     sources.set('./' + name, source)
   }
