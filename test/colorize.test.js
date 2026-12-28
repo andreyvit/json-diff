@@ -1,10 +1,7 @@
 const { describe, it } = require('node:test')
 const assert = require('node:assert/strict')
 
-// colors/safe checks the environment when loaded, including under node --test.
-delete process.env.NO_COLOR
-process.env.FORCE_COLOR = '1'
-const { colorize, colorizeToArray } = require('../lib/colorize')
+const { colorize, colorizeToArray, colorizeToCallback } = require('../lib/colorize')
 
 describe('colorizeToArray', () => {
   it("should return ' <value>' for a scalar value", () => {
@@ -100,7 +97,7 @@ describe('colorizeToArray', () => {
 describe('colorize', () => {
   it('should return a string with ANSI escapes', () => {
     assert.equal(
-      colorize({ foo: { __old: 42, __new: 10 } }),
+      colorize({ foo: { __old: 42, __new: 10 } }, { color: true }),
       ' {\n\u001b[31m-  foo: 42\u001b[39m\n\u001b[32m+  foo: 10\u001b[39m\n }\n'
     )
   })
@@ -111,4 +108,29 @@ describe('colorize', () => {
       ' {\n-  foo: 42\n+  foo: 10\n }\n'
     )
   })
+})
+
+it('uses custom theme callbacks and falls back to ANSI for missing entries', () => {
+  const change = { __old: 1, __new: 2 }
+  const theme = { '-': text => `<${text}>` }
+  assert.equal(colorize(change, { color: true, theme }), '<-1>\n\u001b[32m+2\u001b[39m\n')
+  assert.equal(colorize(change, { color: false, theme }), '-1\n+2\n')
+})
+
+for (const options of [undefined, null]) {
+  it(`renders elisions with ${options} options`, () => {
+    const diff = [[' '], [' ']]
+    const lines = []
+    colorizeToCallback(diff, options, (prefix, line) => lines.push(prefix + line))
+    assert.deepEqual(lines, [' [', '   ...', '   ...', ' ]'])
+    assert.deepEqual(colorizeToArray(diff, options), lines)
+    assert.equal(colorize(diff, options), lines.join('\n') + '\n')
+  })
+}
+
+it('applies custom formatting without explicit color unless disabled', () => {
+  const theme = { '-': text => `<del>${text}</del>`, '+': text => `<ins>${text}</ins>` }
+  const change = { __old: 1, __new: 2 }
+  assert.equal(colorize(change, { theme }), '<del>-1</del>\n<ins>+2</ins>\n')
+  assert.equal(colorize(change, { theme, color: false }), '-1\n+2\n')
 })

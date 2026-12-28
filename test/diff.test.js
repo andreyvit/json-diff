@@ -1,9 +1,6 @@
 const { describe, it } = require('node:test')
 const assert = require('node:assert/strict')
 
-// colors/safe checks the environment when loaded, including under node --test.
-delete process.env.NO_COLOR
-process.env.FORCE_COLOR = '1'
 const fs = require('node:fs')
 const path = require('node:path')
 const { diff, diffString } = require('..')

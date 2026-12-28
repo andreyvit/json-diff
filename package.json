@@ -12,13 +12,13 @@
   "repository": {
     "url": "git@github.com:andreyvit/json-diff.git"
   },
+  "type": "commonjs",
   "main": "lib/index.js",
   "bin": "bin/json-diff.js",
   "scripts": {
     "test": "node --test"
   },
   "dependencies": {
-    "colors": "^1.4.0",
     "dreamopt": "~0.8.0"
   },
   "engines": {
