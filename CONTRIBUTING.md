@@ -1,17 +1,14 @@
-Steps to a new release
-======================
+# Contributing to json-diff
 
-1. Make a branch to fix a bug or add a feature, e.g. "json-diff-fix-68" or "json-diff-bignum-support".
-1. Fix the bug or add the feature, add unit tests to detect that the bug fix or new feature works.
-1. Make a PR from the branch against master and submit it.
-1. Maintainer then does:
-    * A review and squash-merge of the PR
-    * git checkout master
-    * git pull
-    * npm ci
-    * npm run test
-    * update change log in README
-    * git commit -a -m "Update README"; git push
-    * npm version <next.version.number>
-    * git push --tags; git push
-    * npm publish (get one-time NPM password from authy)
+Issues and pull requests are welcome. Include the smallest pair of JSON inputs that shows the problem, your command or API call, the actual and expected output, and your runtime version. Remove private data first.
+
+For a code change, branch from `master`, add a regression test and run the suite with Node.js 18 or later.
+
+```sh
+npm ci --ignore-scripts
+npm test
+```
+
+The suite uses `node --test`. CI runs on Node.js 18, 20, 22, 24 and 26 after pushes to `master` and on manual dispatch.
+
+The maintainer decides which proposals to review, accept or reimplement. Only the repository owner has commit and publish access. Merging a pull request never grants either permission.

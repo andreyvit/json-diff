@@ -6,6 +6,10 @@ Does exactly what you think it does:
 
 ## Installation
 
+Use Node.js 18 or later. The package includes TypeScript declarations for `json-diff` and `json-diff/lib/colorize`.
+
+The library has no runtime dependencies or Node.js built-ins. You can bundle it for browsers or import it in Deno 2 with `import jsonDiff from 'npm:json-diff'`. The CLI uses Node.js.
+
 For the command-line tool:
 
 ```sh
@@ -31,7 +35,7 @@ Detailed:
 ```sh
     % json-diff --help
 
-    Usage: json-diff [-vCjfonskKp] first.json second.json
+    Usage: json-diff [-vCjfoxnskKp] first.json second.json
 
     Arguments:
     <first.json>          Old file
@@ -63,7 +67,26 @@ Detailed:
     -h, --help            Display this usage information
 ```
 
-In javascript (ES5):
+### Exit status
+
+The CLI exits with `0` when the selected comparison finds no differences and `1` when it finds differences. Errors also return a nonzero status and write diagnostics to stderr.
+
+- `--full` prints equal inputs and still exits with `0`.
+- `--output-new-only` ignores deleted object keys. A changed value of `0`, `false`, `""` or `null` prints and exits with `1`.
+- A key listed in both `--exclude-keys` and `--output-keys` supplies context only when another key differs. The diff shows its old value, or its new value with `--output-new-only`, if present.
+
+### Color
+
+Use `-C` or `--color` to force ANSI colors, even in a pipe. Use `--no-color` to disable them. The CLI defaults to plain text in pipes. Raw JSON always stays plain.
+
+In JavaScript, `color: true` forces ANSI colors. Custom `theme` callbacks override the default formatting even without a terminal. Set `color: false` to disable both ANSI colors and custom formatting. With no explicit choice, the library and the CLI on a terminal check these settings in order.
+
+1. `FORCE_COLOR=0` disables color. Any other defined value, including an empty string, enables it.
+2. A nonempty `NO_COLOR` disables color.
+3. `TERM=dumb` disables color.
+4. Otherwise, color is enabled only when stdout is a TTY. Browsers without `process` default to plain text.
+
+### CommonJS
 
 ```js
 var jsonDiff = require('json-diff');
@@ -89,7 +112,7 @@ console.log(jsonDiff.diff({ foo: 'bar', b: 3 }, { foo: 'baz', b: 3 }, { full: tr
 // { foo: { __old: 'bar', __new: 'baz' }, b: 3 }
 ```
 
-In javascript (ES6+):
+### ES modules
 
 ```js
 import { diffString, diff } from 'json-diff';
@@ -176,24 +199,32 @@ Unless two arrays are equal, all array elements are transformed into 2-tuple arr
 
 ## Contribution policy
 
-1. This project is maintained thanks to your contributions! Please send pull requests.
-
-2. I will merge any pull request that adds something useful, does not break existing things, has reasonable code quality and provides/updates tests where appropriate.
-
-3. Anyone who gets a significant pull request merged gets commit access to the repository.
+Issues and pull requests are welcome. The maintainer decides which proposals to review, accept or reimplement. Only the repository owner has commit and publish access. Merging a pull request never grants either permission.
 
 ## Tests
 
 ```sh
-npm ci
+npm ci --ignore-scripts
 npm test
 ```
 
-With Node.js 26.4.0, the bundled Mocha/yargs test runner fails to load (`require is not defined in ES module scope`). This is a test-tool compatibility issue; the library examples can be run directly with Node.
-
-The examples above cover changed properties, added/deleted keys, array matching and full versus delta output. See [test](test/) for the full suite.
+`npm test` runs `node --test`. CI covers Node.js 18, 20, 22, 24 and 26.
 
 ## Change Log
+
+### 1.1.0
+
+- The CLI drains large piped output, handles readers that close early, prints falsy updates, reports equal `--full` inputs correctly and ends verbose diagnostics with a newline.
+- Color now respects `NO_COLOR`. Explicit `-C` and `color: true` work in pipes. The library no longer reads `process.argv`.
+- Array matching prefers identical nested arrays and speeds up comparisons of objects at the same position (#124).
+- Excluded keys can provide context through `outputKeys` without affecting comparison (#126).
+- Prototype names and internal marker strings work as ordinary data. Precision rounding preserves inputs and dates. Options can be frozen or null, including when rendering elisions.
+- The library works without Node.js built-ins or external dependencies. TypeScript declarations are included (#112). Node.js 18 or later is required. Tests now use `node --test` (#95).
+
+Related browser and CLI issues include #129, #123, #122, #111, #100, #90, #82, #87, #6 and #130.
+
+### Earlier versions
+
 - 1.0.6 Comment out another debugging output.
 - 1.0.5 Comment out debugging output(!)
 - 1.0.4 Fix typo that broke -o/--output-keys
@@ -220,3 +251,5 @@ The examples above cover changed properties, added/deleted keys, array matching 
 ## License
 
 © Andrey Tarantsov. Distributed under the MIT license.
+
+Includes third-party code; see THIRD-PARTY-LICENSES.
