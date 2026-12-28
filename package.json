@@ -14,6 +14,7 @@
   },
   "type": "commonjs",
   "main": "lib/index.js",
+  "types": "index.d.ts",
   "bin": "bin/json-diff.js",
   "scripts": {
     "test": "node --test"
@@ -29,6 +30,7 @@
     "lib",
     "LICENSE-MIT",
     "README.md",
-    "THIRD-PARTY-LICENSES"
+    "THIRD-PARTY-LICENSES",
+    "index.d.ts"
   ]
 }
