@@ -68,6 +68,13 @@ describe('diff', () => {
   })
 
   describe('with arrays of scalars', () => {
+    it('keeps the original array in full mode when scalar values match', () => {
+      const before = ['0', 0, false, null, '0']
+      const after = [...before]
+      assert.equal(diff(before, after), undefined)
+      assert.equal(diff(before, after, { full: true }), before)
+    })
+
     it('should return undefined for two arrays with identical contents', () => {
       assert.deepEqual(diff([10, 20, 30], [10, 20, 30]), undefined)
     })
