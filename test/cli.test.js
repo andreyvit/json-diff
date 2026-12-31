@@ -89,3 +89,29 @@ test('missing files and invalid JSON fail with diagnostics', () => {
   fs.writeFileSync(a, '{')
   assert.match(run([a, b], 1).stderr, /SyntaxError/)
 })
+
+test('--help exits 0 and documents exit status and color rules', () => {
+  for (const flag of ['-h', '--help']) {
+    const { stdout, stderr } = run([flag], 0)
+    assert.equal(stderr, '')
+    assert.match(stdout, /Usage: json-diff/)
+    assert.match(stdout, /Exit status:[\s\S]*0 when equal, 1 when differences are found\.[\s\S]*usage errors exit 10\./)
+    assert.match(stdout, /Color:[\s\S]*FORCE_COLOR, NO_COLOR and TERM=dumb/)
+  }
+})
+
+test('lib/cli preserves custom dreamopt help hooks', () => {
+  const libCli = path.resolve(__dirname, '../lib/cli.js')
+  const script = [
+    'const cli = require(process.argv[1])',
+    'cli({ argv: ["--help"], help (text) {',
+    '  process.stdout.write(text)',
+    '  process.exit(41)',
+    '} })'
+  ].join('\n')
+  const result = spawnSync(process.execPath, ['-e', script, libCli], { encoding: 'utf8' })
+  if (result.error) throw result.error
+  assert.equal(result.status, 41, result.stderr)
+  assert.equal(result.stderr, '')
+  assert.match(result.stdout, /Exit status:[\s\S]*Color:/)
+})
