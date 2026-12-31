@@ -115,6 +115,17 @@ export interface DiffOptions {
      * @default undefined
      */
     precision?: number;
+    /**
+     * Treat an object key whose value is `undefined` as if the key were absent, so `{ k: undefined }`
+     * compares equal to `{}`.
+     *
+     * Off by default, where such a key is a real value: removing it reports a deletion and adding it
+     * reports an addition. Applies at every nesting depth, and only to object keys. An `undefined`
+     * entry in an array is still an entry.
+     *
+     * @default false
+     */
+    treatUndefinedAsMissing?: boolean;
 }
 
 /**

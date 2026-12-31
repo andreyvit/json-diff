@@ -101,7 +101,9 @@ Root exports: `diff`, `diffString`, `colorize`, `colorizeToCallback` (subpath `j
 - `diffString(obj1, obj2, options?)`: returns the formatted diff string, or `""` when `diff()` returns `undefined`.
 - `colorize(diff, options?)` / `colorizeToCallback(diff, options, output)`: format an existing raw diff.
 
-See the JSDoc in [index.d.ts](https://github.com/andreyvit/json-diff/blob/master/index.d.ts) and [lib/colorize.d.ts](https://github.com/andreyvit/json-diff/blob/master/lib/colorize.d.ts) for all option defaults and interactions (`excludeKeys` + `outputKeys`, `keysOnly`, `outputNewOnly`, `precision`, `maxElisions`, `theme`).
+`treatUndefinedAsMissing` treats an object key whose value is `undefined` as if the key were absent, so `{ k: undefined }` compares equal to `{}`. It is off by default, where that key is reported as added or deleted. An `undefined` entry in an array stays an entry.
+
+See the JSDoc in [index.d.ts](https://github.com/andreyvit/json-diff/blob/master/index.d.ts) and [lib/colorize.d.ts](https://github.com/andreyvit/json-diff/blob/master/lib/colorize.d.ts) for all option defaults and interactions (`excludeKeys` + `outputKeys`, `keysOnly`, `outputNewOnly`, `precision`, `maxElisions`, `treatUndefinedAsMissing`, `theme`).
 
 ES modules:
 

@@ -505,6 +505,31 @@ describe('diff({ excludeKeys: foo,bar })', () => {
   })
 })
 
+describe('diff({ treatUndefinedAsMissing: true })', () => {
+  const options = { treatUndefinedAsMissing: true }
+
+  it('treats a key whose value is undefined as absent', () => {
+    assert.equal(diff({}, { k: undefined }, options), undefined)
+    assert.equal(diff({ k: undefined }, {}, options), undefined)
+    assert.equal(diff({ k: undefined }, { k: undefined }, options), undefined)
+  })
+
+  it('still reports a key that changes between undefined and a value', () => {
+    assert.deepEqual(diff({ k: undefined }, { k: 1 }, options), { k__added: 1 })
+    assert.deepEqual(diff({ k: 1 }, { k: undefined }, options), { k__deleted: 1 })
+  })
+
+  it('applies inside nested objects but leaves undefined array entries alone', () => {
+    assert.equal(diff({ a: { k: undefined } }, { a: {} }, options), undefined)
+    assert.deepEqual(diff([undefined], [], options), [['-', undefined]])
+  })
+
+  it('leaves the default comparison unchanged', () => {
+    assert.deepEqual(diff({}, { k: undefined }), { k__added: undefined })
+    assert.deepEqual(diff({ k: undefined }, {}), { k__deleted: undefined })
+  })
+})
+
 describe('diff({keysOnly: true})', () => {
   describe('with simple scalar values', () => {
     it('should return undefined for two identical numbers', () => {
