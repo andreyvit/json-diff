@@ -904,3 +904,182 @@ it('rounds cross-realm objects and keeps their original prototype', () => {
   assert.equal(a.n, 1.001)
   assert.equal(b.n, 1.002)
 })
+
+describe('treatUndefinedAsMissing', () => {
+  const options = { treatUndefinedAsMissing: true }
+  const missing = { k: undefined }
+  const present = { k: 1 }
+
+  it('keeps undefined properties by default and when disabled', () => {
+    for (const opts of [undefined, { treatUndefinedAsMissing: false }]) {
+      assert.deepEqual(diff(missing, {}, opts), { k__deleted: undefined })
+      assert.deepEqual(diff({}, missing, opts), { k__added: undefined })
+    }
+  })
+
+  it('ignores undefined properties in both directions, including inside arrays', () => {
+    assert.equal(diff(missing, {}, options), undefined)
+    assert.equal(diff({}, missing, options), undefined)
+    assert.equal(diff({ a: missing, b: [{}] }, { a: {}, b: [missing] }, options), undefined)
+  })
+
+  it('reports additions and deletions even with keysOnly', () => {
+    for (const opts of [options, { ...options, keysOnly: true }]) {
+      assert.deepEqual(diff(missing, present, opts), { k__added: 1 })
+      assert.deepEqual(diff(present, missing, opts), { k__deleted: 1 })
+      assert.deepEqual(diff({ a: missing, b: present }, { a: present, b: missing }, opts),
+        { a: { k__added: 1 }, b: { k__deleted: 1 } })
+    }
+  })
+
+  it('keeps undefined array entries and sparse holes', () => {
+    const sparse = [1, , 3]
+    assert.deepEqual(diff([undefined], [null], options), [['-', undefined], ['+', null]])
+    assert.deepEqual(diff([undefined], [], options), [['-', undefined]])
+    assert.equal(diff(sparse, [1, undefined, 3], options), undefined)
+    assert.deepEqual(diff(sparse, [1, 2, 3], options), [[' '], ['-', undefined], ['+', 2], [' ']])
+    assert.deepEqual(diff({}, { sparse }, options), { sparse__added: [1, , 3] })
+  })
+
+  it('keeps null, dates and top-level undefined', () => {
+    assert.deepEqual(diff({ a: null }, {}, options), { a__deleted: null })
+    assert.equal(diff(undefined, undefined, options), undefined)
+    assert.deepEqual(diff(undefined, 1, options), { __old: undefined, __new: 1 })
+    const date = new Date(0)
+    assert.equal(diff({}, { date }, options).date__added, date)
+    assert.deepEqual(diff(date, new Date(1), options), { __old: date, __new: new Date(1) })
+  })
+
+  it('keeps prototypes when stripping some or all fields and reuses objects with no keys', () => {
+    class Item {}
+    const item = Object.assign(new Item(), { n: 2, k: undefined })
+    const empty = Object.assign(new Item(), missing)
+    const url = new URL('https://example.com')
+    const result = diff({}, { item, empty, url }, options)
+    assert.deepEqual(result.item__added, Object.assign(new Item(), { n: 2 }))
+    assert.deepEqual(result.empty__added, new Item())
+    assert.equal(result.url__added, url)
+  })
+
+  it('handles an own __proto__ property as data', () => {
+    const a = { ['__proto__']: undefined }
+    const b = { ['__proto__']: { n: 1 } }
+    assert.deepEqual(diff(a, b, options), { __proto____added: { n: 1 } })
+    assert.deepEqual(diff(b, a, options), { __proto____deleted: { n: 1 } })
+    assert.deepEqual(diff(a, b, { ...options, outputNewOnly: true }), b)
+  })
+
+  it('skips deletions and emits plain additions with outputNewOnly', () => {
+    const opts = { ...options, outputNewOnly: true }
+    assert.equal(diff(present, missing, opts), undefined)
+    assert.deepEqual(diff(missing, present, opts), present)
+  })
+
+  it('strips equal, added and deleted subtrees in full output without mutating inputs', () => {
+    const item = Object.freeze({ k: undefined, n: 1 })
+    const items = Object.freeze([item])
+    const a = Object.freeze({ same: item, before: items })
+    const b = Object.freeze({ same: item, after: items })
+    const opts = { ...options, full: true }
+    assert.deepEqual(diff(a, a, opts), { same: { n: 1 }, before: [{ n: 1 }] })
+    assert.deepEqual(diff(a, b, opts), {
+      same: { n: 1 }, before__deleted: [{ n: 1 }], after__added: [{ n: 1 }]
+    })
+    assert.deepEqual(item, { k: undefined, n: 1 })
+  })
+
+  it('omits stripped context keys even when excluded from comparison', () => {
+    for (const excludeKeys of [[], ['k']]) {
+      const opts = { ...options, outputKeys: ['k', 'id'], excludeKeys }
+      assert.deepEqual(diff({ k: undefined, id: 2 }, { k: undefined, id: 2, x: 1 }, opts),
+        { id: 2, x__added: 1 })
+    }
+  })
+
+  it('rounds and strips in one traversal, reading even excluded fields once', () => {
+    const reads = []
+    const input = n => ({
+      get items () {
+        reads.push(n)
+        return [{
+          get k () {
+            reads.push('k')
+            return undefined
+          },
+          n
+        }]
+      }
+    })
+    const opts = { ...options, precision: 1, full: true, excludeKeys: ['k'] }
+    assert.deepEqual(diff(input(1.21), input(1.22), opts), { items: [{ n: 1.2 }] })
+    assert.deepEqual(reads, [1.21, 'k', 1.22, 'k'])
+  })
+
+  it('keeps fractions exact without precision and undefined keys with precision alone', () => {
+    assert.deepEqual(diff({ n: 1.5 }, { n: 1.4 }, options), { n: { __old: 1.5, __new: 1.4 } })
+    assert.deepEqual(diff(missing, {}, { precision: 1 }), { k__deleted: undefined })
+  })
+
+  it('preserves a null prototype when stripping fields', () => {
+    const item = Object.assign(Object.create(null), { k: undefined, n: 1 })
+    const copy = diff({}, { item }, options).item__added
+    assert.equal(Object.getPrototypeOf(copy), null)
+    assert.deepEqual(Object.keys(copy), ['n'])
+    assert.equal(copy.n, 1)
+  })
+
+  it('copies own fields over inherited accessors and read-only properties', () => {
+    let calls = 0
+    class Quote {
+      get rate () { return 0 }
+      set price (value) { calls++ }
+      constructor (n) {
+        for (const key of ['rate', 'price', 'fee']) {
+          Object.defineProperty(this, key, { value: n, enumerable: true })
+        }
+      }
+    }
+    Object.defineProperty(Quote.prototype, 'fee', { value: 0 })
+    const change = { __old: 1.2, __new: 1.3 }
+    for (const opts of [options, { precision: 1 }]) {
+      assert.deepEqual(diff(new Quote(1.2), new Quote(1.3), opts),
+        { rate: change, price: change, fee: change })
+      assert.equal(calls, 0)
+    }
+  })
+
+  it('prepares shared objects and arrays only once per input', () => {
+    let reads = 0
+    const leaf = {
+      get k () {
+        reads++
+        return undefined
+      }
+    }
+    let tree = [leaf, leaf]
+    for (let i = 0; i < 15; i++) tree = { left: tree, right: tree }
+    const result = diff({ before: tree }, { after: tree }, options)
+    assert.equal(reads, 2)
+    assert.notEqual(result.before__deleted, result.after__added)
+    let copy = result.after__added
+    for (let i = 0; i < 15; i++) {
+      assert.equal(copy.left, copy.right)
+      copy = copy.left
+    }
+    assert.equal(copy[0], copy[1])
+    assert.deepEqual(copy[0], {})
+  })
+
+  it('scores stripped and empty objects equally when matching arrays', () => {
+    const { diffWithMeta } = require('../lib/core')
+    assert.equal(diffWithMeta(missing, {}, options).score, 50)
+    assert.equal(diffWithMeta({}, missing, options).score, 50)
+    assert.deepEqual(diff([{}], [{}, missing], options), [[' '], ['+', {}]])
+  })
+
+  it('formats only defined changes in diffString', () => {
+    const opts = { ...options, color: false }
+    assert.equal(diffString(missing, {}, opts), '')
+    assert.equal(diffString(missing, present, opts), ' {\n+  k: 1\n }\n')
+  })
+})
