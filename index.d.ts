@@ -115,6 +115,20 @@ export interface DiffOptions {
      * @default undefined
      */
     precision?: number;
+    /**
+     * Recursively ignore own enumerable string-keyed object properties whose value is `undefined`,
+     * treating them as missing keys on both inputs (JS-only option; no CLI flag since JSON cannot
+     * represent `undefined`).
+     *
+     * Preserves array elements (including `undefined` entries), sparse array holes, `null`, `Date`
+     * instances, class prototypes, and top-level `undefined`. Does not mutate `obj1` or `obj2`;
+     * returned values (including {@link full} output) are copies without stripped keys. Reads and
+     * copies all own enumerable string keys, including those in {@link excludeKeys} (so getters or
+     * cycles under excluded keys are still traversed, matching {@link precision}).
+     *
+     * @default false
+     */
+    treatUndefinedAsMissing?: boolean;
 }
 
 /**
@@ -151,7 +165,8 @@ export interface DiffStringOptions extends DiffOptions {
  * `[" " | "-" | "+" | "~", value?]` (with `[" "]` marking elided equal elements in delta mode).
  *
  * Accepts plain JSON values as well as `Date` instances (compared by timestamp). Does not mutate
- * inputs (even when `precision` is set). Cyclic objects are not supported.
+ * inputs (even when `precision` or `treatUndefinedAsMissing` is set). Cyclic objects are not
+ * supported.
  *
  * @param obj1 - Original (old) value.
  * @param obj2 - Updated (new) value.

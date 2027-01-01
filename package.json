@@ -6,7 +6,7 @@
   ],
   "name": "json-diff",
   "description": "Structural diff for JSON: CLI tool and JS/TS library for Node.js, Deno and browsers",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "homepage": "https://github.com/andreyvit/json-diff",
   "license": "MIT",
   "repository": {

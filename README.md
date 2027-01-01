@@ -101,7 +101,7 @@ Root exports: `diff`, `diffString`, `colorize`, `colorizeToCallback` (subpath `j
 - `diffString(obj1, obj2, options?)`: returns the formatted diff string, or `""` when `diff()` returns `undefined`.
 - `colorize(diff, options?)` / `colorizeToCallback(diff, options, output)`: format an existing raw diff.
 
-See the JSDoc in [index.d.ts](https://github.com/andreyvit/json-diff/blob/master/index.d.ts) and [lib/colorize.d.ts](https://github.com/andreyvit/json-diff/blob/master/lib/colorize.d.ts) for all option defaults and interactions (`excludeKeys` + `outputKeys`, `keysOnly`, `outputNewOnly`, `precision`, `maxElisions`, `theme`).
+See the JSDoc in [index.d.ts](https://github.com/andreyvit/json-diff/blob/master/index.d.ts) and [lib/colorize.d.ts](https://github.com/andreyvit/json-diff/blob/master/lib/colorize.d.ts) for all option defaults and interactions (`excludeKeys` + `outputKeys`, `keysOnly`, `outputNewOnly`, `precision`, `treatUndefinedAsMissing`, `maxElisions`, `theme`). `treatUndefinedAsMissing: true` is a JS-only option that treats `{ k: undefined }` as `{}` while leaving array entries intact.
 
 ES modules:
 
@@ -166,6 +166,11 @@ npm test
 `npm test` runs `node --test`. CI covers Node.js 18, 20, 22, 24 and 26.
 
 ## Change log
+
+### 1.2.0
+
+- Added the `treatUndefinedAsMissing` option in the JavaScript API to treat own enumerable object properties with `undefined` values as missing keys (#99).
+- Added a fast path that skips sequence matching for identical arrays of scalar values (#137).
 
 ### 1.1.1
 
