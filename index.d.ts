@@ -96,7 +96,14 @@ export interface DiffOptions {
      */
     outputNewOnly?: boolean;
     /**
-     * Threshold for collapsing consecutive elided array entries (`...`) when formatting output in
+     * Include placeholders for unchanged properties of changed objects when formatted.
+     * This keeps the display order in memory without changing the serialized diff.
+     *
+     * @default false
+     */
+    showElisionsForObjects?: boolean;
+    /**
+     * Threshold for collapsing consecutive elided entries (`...`) when formatting output in
      * {@link diffString} and `colorize`.
      *
      * `maxElisions: N` shows up to `N - 1` separate `...` lines before collapsing a run of `n >= N`
@@ -139,6 +146,8 @@ export interface DiffOptions {
  * interface) are also honored.
  */
 export interface DiffStringOptions extends DiffOptions {
+    /** Format a run of omitted entries as one or more lines, without indentation or prefixes. */
+    renderElision?: import("./lib/colorize").ColorizeOptions["renderElision"];
     /**
      * Controls ANSI color output when formatting the diff.
      *

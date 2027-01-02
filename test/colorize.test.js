@@ -134,3 +134,45 @@ it('applies custom formatting without explicit color unless disabled', () => {
   assert.equal(colorize(change, { theme }), '<del>-1</del>\n<ins>+2</ins>\n')
   assert.equal(colorize(change, { theme, color: false }), '-1\n+2\n')
 })
+
+describe('custom elisions', () => {
+  const { diff, diffString } = require('..')
+  const before = { a: 1, b: 2, entry: { id: 3, value: 4, note: '' }, c: null }
+  const after = { ...before, entry: { ...before.entry, value: 5 } }
+
+  it('can show consecutive unchanged keys without changing the raw delta', () => {
+    const options = Object.freeze({ showElisionsForObjects: true, color: false, maxElisions: 2 })
+    const delta = diff(before, after, options)
+    assert.deepEqual(delta, { entry: { value: { __old: 4, __new: 5 } } })
+    assert.equal(JSON.stringify(delta), JSON.stringify(diff(before, after)))
+    const expected = [
+      ' {', '   ... (2 entries)', '   entry: {', '     ...',
+      '-    value: 4', '+    value: 5', '     ...', '   }', '   ...', ' }'
+    ]
+    assert.deepEqual(colorizeToArray(delta, options), expected)
+    assert.equal(diffString(before, after, options), expected.join('\n') + '\n')
+    assert.equal(diffString(before, before, options), '')
+    assert.equal(diffString(before, after, { color: false }), expected.filter(s => !s.includes('...')).join('\n') + '\n')
+  })
+
+  it('keeps explicit context, skips excluded keys and respects full output', () => {
+    const options = { showElisionsForObjects: true, outputKeys: ['a'], excludeKeys: ['b'], outputNewOnly: true, color: false }
+    const a = { a: false, b: 2, c: 3, d: 4 }
+    const b = { ...a, d: 0 }
+    assert.equal(diffString(a, b, options), ' {\n   a: false\n   ...\n   d: 0\n }\n')
+    assert.equal(diffString(a, b, { ...options, full: true }), ' {\n   a: false\n   c: 3\n   d: 0\n }\n')
+  })
+
+  it('lets a renderer return one or several indented lines for each run', () => {
+    const options = {
+      showElisionsForObjects: true,
+      maxElisions: 2,
+      renderElision: (count, max) => count < max ? 'idem' : ['idem', count + ' éléments']
+    }
+    const delta = diff({ a: 1, b: 2, c: [0] }, { a: 1, b: 2, c: [0, 1] }, options)
+    const lines = []
+    colorizeToCallback(delta, options, (prefix, line) => lines.push(prefix + line))
+    assert.deepEqual(lines, [' {', '   idem', '   2 éléments', '   c: [', '     idem', '+    1', '   ]', ' }'])
+    assert.equal(colorize([[' ']], { renderElision: (n, max) => n + '/' + max }), ' [\n   1/Infinity\n ]\n')
+  })
+})

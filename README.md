@@ -103,6 +103,10 @@ Root exports: `diff`, `diffString`, `colorize`, `colorizeToCallback` (subpath `j
 
 See the JSDoc in [index.d.ts](https://github.com/andreyvit/json-diff/blob/master/index.d.ts) and [lib/colorize.d.ts](https://github.com/andreyvit/json-diff/blob/master/lib/colorize.d.ts) for all option defaults and interactions (`excludeKeys` + `outputKeys`, `keysOnly`, `outputNewOnly`, `precision`, `treatUndefinedAsMissing`, `maxElisions`, `theme`). `treatUndefinedAsMissing: true` is a JS-only option that treats `{ k: undefined }` as `{}` while leaving array entries intact.
 
+To show unchanged properties as `...` in changed objects, pass `showElisionsForObjects: true` to `diffString` or `diff`. The latter keeps the key order for `colorize` in memory only. Serializing the diff still omits those properties.
+
+For both objects and arrays, `maxElisions` controls when consecutive placeholders collapse. To customize the text, pass a callback such as `renderElision: count => count + ' éléments'` to `diffString` or the formatting functions. It receives the count and the threshold (default `Infinity`) and returns a string or an array of lines. The formatter handles indentation and prefixes.
+
 ES modules:
 
 ```js
