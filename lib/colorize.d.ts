@@ -7,12 +7,13 @@ export type DiffObject = object | string;
 /**
  * Formatting options for {@link colorize}, {@link colorizeToCallback}, and {@link colorizeToArray}.
  *
- * Runtime-only behavior (not reflected in this TypeScript interface): `null` and `undefined`
- * options are tolerated, and `maxElisions` (typed on `DiffOptions` in `json-diff`, default
- * `Infinity`) is honored by all three functions (`maxElisions: N` shows up to `N - 1` separate
- * `...` lines before collapsing a run of `n >= N` elisions into `... (n entries)`).
+ * At runtime, `null` and `undefined` options are tolerated.
  */
 export interface ColorizeOptions {
+    /** Collapse runs of at least this many omitted entries. Defaults to Infinity. */
+    maxElisions?: number;
+    /** Format a run of omitted entries as one or more lines, without indentation or prefixes. */
+    renderElision?: (count: number, maxElisions: number) => string | string[];
     /**
      * Custom line formatters keyed by diff prefix (`" "`, `"+"`, `"-"`).
      *
